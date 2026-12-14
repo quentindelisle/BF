@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Observ'BF">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="css/app.css?v=3.14.4">
+<link rel="stylesheet" href="css/app.css?v=3.15.0">
 </head>
 <body>
 <header id="topbar">
@@ -47,7 +47,6 @@
   <div class="fight-sub">
     <button class="btn small" id="fMenu">Menu</button>
     <span id="fJudges" class="judges-line"></span>
-    <span class="xsel" id="xsel" hidden><span class="lbl">Je observe</span><button class="xs R" data-xs="R" aria-label="Le tireur rouge">🔴</button><button class="xs B" data-xs="B" aria-label="Le tireur bleu">🔵</button></span>
     <button class="btn small" id="fEnd" title="Appui long : déclarer un abandon">Terminer l'assaut</button>
   </div>
   <div id="fSetup" hidden></div>
@@ -59,6 +58,8 @@
       <div class="origin" id="originR"></div>
       <div class="mic" id="micR"></div>
       <div class="lex" id="lexR"></div>
+      <button class="startbtn" id="sbR" data-side="R" hidden><b>Début de l'assaut</b><small>Maintenez 3 secondes</small></button>
+      <div class="holdwheel" id="hwR" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="hw-bg"/><circle cx="50" cy="50" r="44" class="hw-fg"/></svg><b>3</b><small></small></div>
       <div class="side-ctrl">
         <button class="sbtn lay" data-side="R" data-act="lay" title="Saisie latérale ou en bas"><i>⬇</i><span>En bas</span></button>
         <button class="sbtn ench" data-side="R" data-act="ench" aria-label="Enchaînement" title="Enchaînement (ou double tap)">🔗</button>
@@ -74,6 +75,8 @@
       <div class="origin" id="originB"></div>
       <div class="mic" id="micB"></div>
       <div class="lex" id="lexB"></div>
+      <button class="startbtn" id="sbB" data-side="B" hidden><b>Début de l'assaut</b><small>Maintenez 3 secondes</small></button>
+      <div class="holdwheel" id="hwB" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="hw-bg"/><circle cx="50" cy="50" r="44" class="hw-fg"/></svg><b>3</b><small></small></div>
       <div class="side-ctrl">
         <button class="sbtn" data-side="B" data-act="undo" aria-label="Annuler la dernière touche" title="Annuler">↩️</button>
         <button class="sbtn hd" data-side="B" data-act="hd" title="Dernière frappe hors distance (trop proche)"><i>📏</i><span>Hors distance</span></button>
@@ -97,13 +100,13 @@
 <script src="lib/jsQR.js"></script>
 <script src="lib/zxing-reader.js"></script>
 <script src="lib/xlsx.full.min.js" defer></script>
-<script src="js/figures.js?v=3.14.4"></script>
-<script src="js/draw.js?v=3.14.4"></script>
-<script src="js/boxe-saisie.js?v=3.14.4"></script>
+<script src="js/figures.js?v=3.15.0"></script>
+<script src="js/draw.js?v=3.15.0"></script>
+<script src="js/boxe-saisie.js?v=3.15.0"></script>
 <script src="vocal-eps/vocal-eps.js"></script>
-<script src="js/voix.js?v=3.14.4"></script>
-<script src="js/replay.js?v=3.14.4"></script>
-<script src="js/qr.js?v=3.14.4"></script>
-<script src="js/app.js?v=3.14.4"></script>
+<script src="js/voix.js?v=3.15.0"></script>
+<script src="js/replay.js?v=3.15.0"></script>
+<script src="js/qr.js?v=3.15.0"></script>
+<script src="js/app.js?v=3.15.0"></script>
 </body>
 </html>

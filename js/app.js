@@ -4,7 +4,7 @@
    parcours prof en 4 étapes, échanges par QR codes, paramètres du cycle, piliers.
    ===================================================================== */
 'use strict';
-const APP_VERSION = '3.14.4';
+const APP_VERSION = '3.15.0';
 const ROOT_KEY = 'observbf.v3';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -1417,7 +1417,7 @@ function renderFight() {
   }
   const single = isSingle(l);
   $$('#arena .half').forEach(h => h.hidden = single && h.dataset.side !== l.xs);
-  $('#xsel').hidden = !single; $$('#xsel .xs').forEach(b => { b.classList.toggle('on', b.dataset.xs === l.xs); b.textContent = (b.dataset.xs === 'R' ? '🔴 ' : '🔵 ') + l[b.dataset.xs].name; });
+
   paintHeat($('#targetR'), l.events, 'R'); paintHeat($('#targetB'), l.events, 'B');
   const g = groupById(l.gid), rest = l.aid ? restOf({...l, n: l.n, gid: l.gid, red: l.R.id, blue: l.B.id}) : [];
   $('#fJudges').innerHTML = `${g ? gDot(g) + `<b>${esc(g.name)}</b> · ` : ''}⚖️ Arbitre : <b>${esc(nameOf(l.jc) || '—')}</b> · <span class="wR">📋 Coach rouge :</span> <b>${esc(coachOf(l, 'R') || '—')}</b> · <span class="wB">📋 Coach bleu :</span> <b>${esc(coachOf(l, 'B') || '—')}</b>${rest.length ? ` · 💤 ${rest.map(nameOf).map(esc).join(', ')}` : ''}`;
@@ -1445,9 +1445,10 @@ function renderClock() {
   $('#cTime').textContent = fmt(Math.ceil(c.remaining / 1000));
   $('#cRep').textContent = `Reprise ${c.rep}/${c.R}`;
   $('#cPhase').textContent = {ready: 'Prêt', run: 'Combat', pause: 'Arrêt', recup: 'Récupération', end: 'Terminé'}[c.phase];
-  $('#cStart').textContent = {ready: 'Départ', run: 'Arrêt', pause: 'Reprendre', recup: 'Reprise !', end: 'Résultat'}[c.phase];
+  $('#cStart').textContent = {ready: 'Départ manuel', run: 'Arrêt', pause: 'Reprendre', recup: 'Reprise !', end: 'Résultat'}[c.phase];
   $('#cSkip').textContent = c.phase === 'recup' ? 'Fin de récup.' : 'Fin de reprise';
   $('#cSkip').disabled = c.phase === 'end';
+  renderStartBtns();
   renderCoach();
 }
 function phaseEnd() {
@@ -1462,8 +1463,52 @@ function phaseEnd() {
   save(); renderClock();
 }
 function nextRep() { const c = LV().clock; c.rep++; c.phase = 'ready'; c.remaining = c.repSec * 1000; c.endAt = null; toast(`Reprise ${c.rep} : appuyez sur Départ`); }
-$('#cStart').addEventListener('click', () => {
+/* ---- Début de l'assaut : chaque observateur maintient son bouton 3 s (roue 3 · 2 · 1 · Allez !, gong) ; le chrono part quand tous tiennent ---- */
+const HOLD_MS = 3000, hold = {R: null, B: null};
+let holdRaf = 0, holdGo = false;
+const activeSides = l => l.single ? [l.xs] : ['R', 'B'];
+function gong() {
+  const a = audio(); if (!a) return; const t0 = a.currentTime;
+  [[1, 1], [2.76, .62], [5.4, .38], [8.93, .22]].forEach(([m, g], i) => { const o = a.createOscillator(), v = a.createGain(); o.type = 'sine'; o.frequency.value = 172 * m;
+    v.gain.setValueAtTime(.0001, t0); v.gain.exponentialRampToValueAtTime(.4 * g, t0 + .012); v.gain.exponentialRampToValueAtTime(.0001, t0 + 3.4 - i * .55); o.connect(v).connect(a.destination); o.start(t0); o.stop(t0 + 3.5); });
+}
+function renderStartBtns() {
+  const l = LV(), show = !!l && l.setupDone && l.clock.phase === 'ready' && !holdGo;
+  ['R', 'B'].forEach(s => { const b = $('#sb' + s); if (!b) return; const on = show && activeSides(l).includes(s) && !hold[s];
+    b.hidden = !(show && activeSides(l).includes(s)); if (l) b.querySelector('b').textContent = l.clock.rep > 1 ? `Début de la reprise ${l.clock.rep}` : "Début de l'assaut"; });
+  if (!show && !holdGo) cancelHolds();
+}
+function cancelHolds() { hold.R = hold.B = null; cancelAnimationFrame(holdRaf); ['R', 'B'].forEach(s => { const w = $('#hw' + s); if (w && !holdGo) w.hidden = true; }); }
+function holdTick() {
+  const l = LV(); if (!l || l.clock.phase !== 'ready') return cancelHolds();
+  const now = performance.now(); let all = true;
+  activeSides(l).forEach(s => {
+    const h = hold[s], w = $('#hw' + s); if (!h) { w.hidden = true; all = false; return; }
+    w.hidden = false; const p = Math.min(1, (now - h.t0) / HOLD_MS), n = Math.max(1, Math.ceil(3 - p * 3 + 1e-6));
+    w.querySelector('.hw-fg').style.strokeDashoffset = (276.46 * (1 - p)).toFixed(1);
+    if (p < 1) { w.querySelector('b').textContent = n; w.querySelector('small').textContent = ''; if (h.n !== n) { h.n = n; beep(1, 660 + (3 - n) * 110, .07); buzz(15); } all = false; }
+    else { w.querySelector('b').textContent = '✔'; w.querySelector('small').textContent = activeSides(l).length > 1 ? 'Prêt · gardez le doigt posé' : ''; h.done = true; }
+  });
+  if (all) return goHold(l);
+  holdRaf = requestAnimationFrame(holdTick);
+}
+function goHold(l) {
+  holdGo = true; gong(); buzz([60, 40, 60]);
+  activeSides(l).forEach(s => { const w = $('#hw' + s); w.hidden = false; w.classList.add('go'); w.querySelector('b').textContent = 'Allez !'; w.querySelector('small').textContent = ''; $('#sb' + s).hidden = true; });
+  const c = l.clock; c.phase = 'run'; c.endAt = Date.now() + c.remaining; save(); renderClock();
+  setTimeout(() => { holdGo = false; hold.R = hold.B = null; ['R', 'B'].forEach(s => { const w = $('#hw' + s); w.hidden = true; w.classList.remove('go'); }); renderStartBtns(); }, 1100);
+}
+['R', 'B'].forEach(s => {
+  const b = $('#sb' + s);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); const l = LV(); if (!l || l.clock.phase !== 'ready' || holdGo) return; audio(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* */ }
+    hold[s] = {t0: performance.now(), n: 0, id: e.pointerId}; cancelAnimationFrame(holdRaf); holdRaf = requestAnimationFrame(holdTick); });
+  const end = e => { if (holdGo) return; if (hold[s] && (!e || e.pointerId === hold[s].id)) { hold[s] = null; const w = $('#hw' + s); w.hidden = true; } };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, end));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+$('#cStart').addEventListener('click', async () => {
   if (!LV().setupDone) return toast("Validez d'abord les réglages de la saisie");
+  if (LV().clock.phase === 'ready' && !(await confirmBox('Départ manuel ?', 'Habituellement, chaque observateur maintient son bouton « Début » pendant 3 secondes. Démarrer le chrono sans attendre ?', 'Démarrer maintenant'))) return;
   audio(); const c = LV().clock;
   if (c.phase === 'ready' || c.phase === 'pause') { if (c.phase === 'ready') beep(1, 1040, .3); c.phase = 'run'; c.endAt = Date.now() + c.remaining; }
   else if (c.phase === 'run') { c.phase = 'pause'; c.remaining = Math.max(0, c.endAt - Date.now()); }
@@ -1654,7 +1699,6 @@ $$('.side-ctrl').forEach(c => c.addEventListener('click', e => {
     save(); renderFight(); banner(side, `↩️ Annulé : ${ev.gen ? 'touche' : COUPS[ev.c].l}`, 'zero');
   }
 }));
-$('#xsel').addEventListener('click', e => { const b = e.target.closest('[data-xs]'); if (!b || !LV()) return; LV().xs = b.dataset.xs; LV().inc = LV().single && LV().md[LV().xs] === 'adapte' ? {xs: LV().xs} : null; save(); buildOrigins(); renderFight(); if (window.Voix) Voix.monter(); });
 
 /* ---- Résultat + observation du pilier ---- */
 let autoT = null;
